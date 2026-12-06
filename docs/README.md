@@ -1342,6 +1342,40 @@ behind decisions that look odd until you know why.
     to Blender and the other DCC apps, and shows their pictures. The HIG
     allows a permanently dark appearance in rare cases, for apps built
     around media.
+  * **A dialog never confirms a destructive action on Enter by accident.**
+    Enter used to confirm every dialog, even when focus was on *Cancel* and
+    even in irreversible ones such as *Take theirs* or *Discard*: tabbing to
+    *Cancel* and pressing Enter ran the action. Now:
+    * Enter on a button presses that button;
+    * a destructive dialog opens with focus on *Cancel* and has no default
+      button, as `alerts.md` puts it, so people read it instead of
+      dismissing it;
+    * Tab stays inside the dialog, and focus goes back to where it was
+      after it closes.
+  * **Menus work from the keyboard.** In *Settings* and the right-click menu
+    the arrows, Home and End move between items, and Escape closes the menu
+    and returns focus.
+  * **Five corner radii instead of eleven.** 6, 8, 10, 14 and 18 px, plus a
+    pill. A nested element is concentric with its container: the radius is
+    the container's minus the gap (menu 14 − 6 = item 8). The corners are a
+    little rounder than before, moving towards current macOS, without
+    turning every button into a pill, which would look foreign on Windows 11.
+  * **The state tints come from the state colours.** Warning, conflict,
+    “mine” and “locked by someone else” backgrounds, and the scrollbars, are
+    computed with `color-mix()` from the colour and the panel. They used to
+    be fixed numbers picked for APSVN's blue theme and sat as foreign
+    patches inside the studio's theme. Each pair keeps text at 4.6:1 or
+    more in both themes.
+  * **Every button responds to a press** (`:active`). There were none.
+  * **The pointer is an arrow on buttons and a hand on links,** as on both
+    systems.
+  * **The busy overlay is a card over a dimmed, blurred window.** Through the
+    translucent backdrop the progress line used to fall on file names.
+  * **The two tree markers differ in shape as well as colour:** a ring for
+    “new from the team”, a dot for “your unsubmitted work”.
+  * **In a file's history the commit note leads,** and the commit, author
+    and date sit small and grey under it, as in the project history. It
+    used to be the other way round.
 
 ### Updating itself
 

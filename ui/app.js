@@ -200,18 +200,44 @@ function ask(o) {
     alt.textContent = o.alt || "";
     alt.classList.toggle("hidden", !o.alt);
 
+    const back = document.activeElement;      // куди повернути фокус
     const done = res => {
       $("modal").classList.add("hidden");
       document.removeEventListener("keydown", onKey, true);
+      if (back && back.isConnected && back.focus) back.focus();
       resolve(Object.assign({ ok: false, alt: false, remember: chk.checked,
                               text: inp.value.trim() }, res));
     };
+    // Клавіатура. Раніше Enter підтверджував ЗАВЖДИ — навіть коли фокус
+    // стояв на «Cancel», і навіть у незворотних «Take theirs» чи «Discard»:
+    // дійти табом до «Cancel» і натиснути Enter означало виконати дію.
+    //  * Enter на кнопці — натискає саме цю кнопку (так, як у системі);
+    //  * Enter деінде — «ОК», але лише там, де дія не руйнівна: у небезпечному
+    //    вікні кнопки за замовчуванням немає взагалі (HIG, alerts: щоб людина
+    //    прочитала, а не відбила вікно звичним Enter);
+    //  * Tab ходить лише всередині вікна, а не по сторінці під ним.
     const onKey = e => {
-      if (e.key === "Escape") { e.preventDefault(); done({}); }
-      // У полі коментаря Enter — новий рядок; відправити — Ctrl+Enter
-      if (e.key === "Enter" && (e.target !== inp || e.ctrlKey)) {
-        e.preventDefault(); done({ ok: true });
+      if (e.key === "Escape") { e.preventDefault(); done({}); return; }
+      if (e.key === "Tab") {
+        const f = [...$("m-box").querySelectorAll("button, textarea, input")]
+          .filter(x => x.offsetParent && !x.disabled);
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        const next = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1)
+                                : (i < 0 || i === f.length - 1 ? 0 : i + 1);
+        e.preventDefault(); f[next].focus();
+        return;
       }
+      if (e.key !== "Enter") return;
+      const on = document.activeElement;
+      // У полі коментаря Enter — новий рядок; відправити — Ctrl+Enter
+      if (on === inp) {
+        if (e.ctrlKey || e.metaKey) { e.preventDefault(); done({ ok: true }); }
+        return;
+      }
+      if (on && on.tagName === "BUTTON" && $("m-box").contains(on)) return;
+      e.preventDefault();
+      if (!o.danger) done({ ok: true });
     };
     ok.onclick = () => done({ ok: true });
     alt.onclick = () => done({ alt: true });
@@ -220,7 +246,8 @@ function ask(o) {
     document.addEventListener("keydown", onKey, true);
 
     $("modal").classList.remove("hidden");
-    (o.input ? inp : ok).focus();
+    // у небезпечному вікні фокус — на безпечному виході
+    (o.input ? inp : o.danger && !o.noCancel ? cancel : ok).focus();
   });
 }
 
@@ -463,8 +490,8 @@ async function _refresh(mine) {
   $("main").classList.remove("hidden");
   renderProjects();
 
-  $("h-rev").textContent = s.busy ? "refreshing…"
-    : "your copy: commit " + (s.info ? s.info.revision : "?");
+  $("h-rev").textContent = s.busy ? "Refreshing…"
+    : "Your copy: commit " + (s.info ? s.info.revision : "?");
   $("h-wc").textContent = s.wc || "";
   // Саме ФАЙЛИ, а не різниця ревізій: після власної здачі svn підіймає
   // ревізію лише зданих шляхів, тож корінь копії лишається на старому числі й
@@ -729,17 +756,17 @@ const isMine = f => LOCAL_STATES.includes(f.status);
 
 const GROUPS = [
   { id: "attention", title: "Needs your decision",
-    hint: "you cannot submit these until they are sorted out",
+    hint: "You cannot submit these until they are sorted out",
     match: f => f.status === "conflicted" || f.lock_stale ||
                 (isMine(f) && f.lock_owner && !f.lock_mine) },
   { id: "mine", title: "Your work",
-    hint: "your changes and the files you hold",
+    hint: "Your changes and the files you hold",
     match: f => isMine(f) || f.lock_mine },
   { id: "others", title: "Locked by somebody else",
-    hint: "wait until they submit and release",
+    hint: "Wait until they submit and release",
     match: f => f.lock_owner && !f.lock_mine },
   { id: "incoming", title: "Coming from the team",
-    hint: "click “Get latest” to pick these up",
+    hint: "Click “Get latest” to pick these up",
     match: f => f.remote_change },
 ];
 
@@ -922,7 +949,7 @@ function fileRow(f) {
                    "with its history";
       row.append(from);
     }
-    if (f.remote_change) row.append(chip("newer on the server", "remote"));
+    if (f.remote_change) row.append(chip("⬇ newer on the server", "remote"));
     const tc = taskChip(f.path);
     if (tc) row.append(tc);
     if (f.dir) {
@@ -937,7 +964,7 @@ function fileRow(f) {
       // (svn resolve --accept mine-conflict, перевірено дослідом). Звичне
       // «keep my file» (--accept working) її б мовчки викинуло.
       const dest = f.moved_to || "";
-      row.append(mini("keep my move", "", () => {
+      row.append(mini("Keep my move", "", () => {
         ask({
           title: "Keep your move?",
           lines: ["You moved “" + baseOf(f.path) + "” to “" +
@@ -951,7 +978,7 @@ function fileRow(f) {
                         "Bringing their change to the new place…");
         });
       }));
-      row.append(mini("put it back", "danger", () => {
+      row.append(mini("Put it back", "danger", () => {
         ask({
           title: "Undo your move?",
           lines: ["“" + baseOf(f.path) + "” goes back to “" +
@@ -979,7 +1006,7 @@ function fileRow(f) {
         prop: ["The file’s contents are fine — only its settings clash."],
       }[k];
 
-      row.append(mini(moved ? "keep my file" : "keep my version", "", async () => {
+      row.append(mini(moved ? "Keep my file" : "Keep my version", "", async () => {
         const pics = await conflictPics(f, k);
         ask({
           title: moved ? "Keep your file?" : "Keep your version?",
@@ -998,8 +1025,8 @@ function fileRow(f) {
         });
       }));
 
-      row.append(mini(moved ? "take what the team has" :
-                      "take my colleague’s version", "danger", async () => {
+      row.append(mini(moved ? "Take what the team has" :
+                      "Take my colleague’s version", "danger", async () => {
         const pics = await conflictPics(f, k);
         ask({
           title: moved ? "Go with the team’s version?"
@@ -1153,7 +1180,7 @@ function syncBar() {
     p => !filesShown.some(s => p === s || p.startsWith(s + "/"))).length : 0;
   $("sel-count").textContent = m
     ? (n ? n + " selected" + (unseen ? " · " + unseen + " not shown by the search" : "")
-         : "nothing selected")
+         : "Nothing selected")
     : filesShown ? "none of these can be submitted" : "nothing here can be submitted";
 
   // «і відправити на перевірку» — лише коли серед вибраного справді є файл
@@ -1252,7 +1279,7 @@ function renderHistory() {
     }
     const m = document.createElement("div"); m.className = "m";
     m.textContent = r.msg || "(no note)";
-    body.append(head, m);
+    body.append(m, head);
     if (r.renamed_from) {
       const rn = document.createElement("div"); rn.className = "dim";
       rn.textContent = "back then it was called “" + r.renamed_from + "”";
@@ -1760,7 +1787,7 @@ function entryRow(it) {
   if (isDir && plain) {
     // Теки svn не блокує — блокуємо все, що в них. Числа беремо з сервера
     // ПЕРЕД дією, щоб у діалозі стояла правда, а не обіцянка.
-    row.append(still(mini("🔓 lock folder", "", ev => {
+    row.append(still(mini("🔓 Lock folder", "", ev => {
       ev.stopPropagation();
       folderLock(it);
     })));
@@ -1776,8 +1803,8 @@ function entryRow(it) {
   if (it.status && !["normal", "none", "unversioned"].includes(it.status))
     row.append(chip(it.status_text, it.status));
   if (it.status === "unversioned" && it.on_disk) row.append(chip("new", "unversioned"));
-  if (it.remote_change && it.on_disk) row.append(chip("newer on the server", "remote"));
-  if (!it.on_disk) row.append(chip("not downloaded yet", "remote"));
+  if (it.remote_change && it.on_disk) row.append(chip("⬇ newer on the server", "remote"));
+  if (!it.on_disk) row.append(chip("⬇ not downloaded yet", "remote"));
   if (plain) {
     const tc = taskChip(it.path);
     if (tc) row.append(still(tc));
@@ -2055,6 +2082,7 @@ async function moveInto(paths, folder) {
 /* --- контекстне меню ------------------------------------------------------ */
 function ctxMenu(x, y, items) {
   const m = $("ctx");
+  m._back = document.activeElement;
   m.innerHTML = "";
   for (const [label, fn, cls] of items) {
     if (!label) {
@@ -2075,9 +2103,37 @@ function ctxMenu(x, y, items) {
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 8)) + "px";
   m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 8)) + "px";
+  const first = m.querySelector(".menu-item");
+  if (first) first.focus({ preventScroll: true });
 }
 
-function ctxClose() { $("ctx").classList.add("hidden"); }
+function ctxClose() {
+  const m = $("ctx");
+  if (m.classList.contains("hidden")) return;
+  m.classList.add("hidden");
+  if (m._back && m._back.isConnected && m.contains(document.activeElement)) m._back.focus();
+}
+
+// Меню з клавіатури, як системні: стрілки водять по пунктах, Home/End — на
+// край, Enter натискає (це кнопки), Escape закриває (обробники нижче).
+// Раніше меню можна було лише клацати — з клавіатури туди не потрапити.
+function menuKeys(m) {
+  m.addEventListener("keydown", ev => {
+    const items = [...m.querySelectorAll(".menu-item")].filter(b => b.offsetParent);
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
+    let n = null;
+    if (ev.key === "ArrowDown") n = i < 0 || i === items.length - 1 ? 0 : i + 1;
+    else if (ev.key === "ArrowUp") n = i <= 0 ? items.length - 1 : i - 1;
+    else if (ev.key === "Home") n = 0;
+    else if (ev.key === "End") n = items.length - 1;
+    if (n === null) return;
+    ev.preventDefault();
+    items[n].focus();
+  });
+}
+menuKeys($("ctx"));
+menuKeys($("menu"));
 
 document.addEventListener("mousedown", ev => {
   if (!$("ctx").contains(ev.target)) ctxClose();
@@ -2760,8 +2816,15 @@ function menuOpen(on) {
   const show = on === undefined ? m.classList.contains("hidden") : on;
   m.classList.toggle("hidden", !show);
   $("b-menu").classList.toggle("on", show);
-  if (show) $("menu-name").textContent =
-    ((st && st.name) || "") + ((st && st.version) ? "  ·  APSVN " + st.version : "");
+  $("b-menu").setAttribute("aria-expanded", show ? "true" : "false");
+  if (show) {
+    $("menu-name").textContent =
+      ((st && st.name) || "") + ((st && st.version) ? "  ·  APSVN " + st.version : "");
+    const first = m.querySelector(".menu-item");
+    if (first) first.focus({ preventScroll: true });
+  } else if (m.contains(document.activeElement)) {
+    $("b-menu").focus();               // закрили з клавіатури — назад на кнопку
+  }
 }
 
 $("b-menu").onclick = e => { e.stopPropagation(); menuOpen(); };

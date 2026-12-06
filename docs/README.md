@@ -1291,6 +1291,57 @@ behind decisions that look odd until you know why.
     ones). `FOF_WANTNUKEWARNING` asks the person first, and their “no” keeps
     the file. Checked by hand 2026-10-03: the file landed in the Recycle Bin
     with its original location.
+* **The interface follows Apple's Human Interface Guidelines where they
+  apply to a desktop app.** The design pass of 2026-12-07 measured the real
+  screens, rendered with live data and the studio's theme, and changed what
+  the numbers showed:
+  * **The studio's colour belongs to actions.** *Get latest* at the top of the
+    sidebar and *Submit* at the bottom are the two verbs that move work
+    between an artist and the team. The colour marks them, the active tab
+    and links. Selected rows got a neutral highlight with a 3 px accent bar,
+    as tabs already had: the old 14 % mix of the studio yellow into the dark
+    background came out olive (`#343627`), and “new” chips no longer borrow
+    the accent either.
+  * **Contrast and size meet the minimums.** The thresholds are 4.5:1 for
+    text, and 3:1 for bold text and badges. Checkboxes and disclosure
+    triangles are at least 20 px. The group hint (`#5f6879`, 3.35:1) now uses
+    `--dim` (6.2–7.4:1). White on the red badges went from 3.4:1 to 5.1:1
+    (`--bad-fill`). Field borders are 2.6:1 against the field (`--field`);
+    they used to be 1.2:1 and practically invisible.
+  * **One icon set, not emoji.** Emoji are drawn by the system: in colour,
+    at another weight than the text next to them, and differently on
+    Windows and on a Mac. The icons are line symbols in `index.html`
+    (`#i-…`) that take the text colour. Labels in the code keep their emoji;
+    `labelEl` turns the first one into the icon.
+  * **Seven type sizes instead of thirteen.** 11, 12, 13, 14, 15, 17 and
+    20 px, with no half pixels. The monospace font is the platform's own
+    (`ui-monospace`): the Mac has no Consolas and fell back to Courier.
+  * **The file name leads.** In Changes the folder is grey and shrinks
+    first, and the name is never cut. Before, the name was what disappeared
+    first in a narrow window.
+  * **The layout follows the space.** Side panels use `clamp()`. The window
+    does not go below 900×600 (`min_size`), and at that size the file list
+    in Explorer is 230 px instead of 137.
+  * **Keyboard, motion, contrast.**
+    * Focus is visible (`:focus-visible`). It used to be invisible.
+    * Ctrl/⌘+Enter in the note submits.
+    * *Reduce motion* turns the spinner and the sliding bar into a slow fade.
+    * *Increase contrast* raises `--dim`, `--line` and `--field` with
+      `!important`, because the studio theme sets them inline.
+    * Native controls render dark (`color-scheme: dark`).
+  * **Messages wait to be read.** A toast lasts in proportion to its length,
+    stays while the pointer is over it, and closes on a click. It is
+    `role=status`, so screen readers announce it. The dialog is
+    `role=dialog`.
+  * **One progress indicator at a time.** When the percentage is known, the
+    bar shows without the spinner; the spinner is only for the unknown.
+  * **Progressive disclosure for task statuses.** A supervisor saw nine
+    status buttons. The usual moves (*Start working*, *Send to review*,
+    *Retake*) stay as buttons; the rest sit behind *More statuses*.
+  * **Still dark only.** That is a choice, not an oversight: APSVN sits next
+    to Blender and the other DCC apps, and shows their pictures. The HIG
+    allows a permanently dark appearance in rare cases, for apps built
+    around media.
 
 ### Updating itself
 

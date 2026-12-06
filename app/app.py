@@ -2929,9 +2929,13 @@ def _on_closing():
 if __name__ == "__main__":
     try:
         api = Api()
+        # min_size: панелі підлаштовуються під ширину (clamp у style.css), але
+        # нижче 900x600 список файлів між ними стискався б до кількох літер —
+        # тож вужче вікно просто не стягується (без цього ліміт був 200x100).
         window = webview.create_window(
             "APSVN", os.path.join(APP_DIR, "ui", "index.html"),
-            js_api=api, width=1180, height=760, background_color="#0f1115")
+            js_api=api, width=1180, height=760, min_size=(900, 600),
+            background_color="#0f1115")
         try:
             window.events.closing += _on_closing
         except Exception:

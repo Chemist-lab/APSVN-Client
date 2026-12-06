@@ -2,6 +2,42 @@
 <html lang="en"><head><meta charset="utf-8"><title>APSVN</title>
 <link rel="stylesheet" href="style.css"></head>
 <body>
+<!-- Іконки інтерфейсу — один набір замість кольорових емодзі. Емодзі малює
+     система, і на Windows та маку це різні картинки різної ваги й кольору
+     (📂 жовта, 🛟 рожева, ⚙ — сірий знак), поруч зі звичайним текстом. Тут —
+     лінії тієї ж товщини, колір тексту (currentColor), один розмір. -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+  <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h7A1.5 1.5 0 0 1 19.5 9v2M3 18l2.6-6.2A1.5 1.5 0 0 1 7 11h14l-2.8 7.1a1.5 1.5 0 0 1-1.4.9H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5"/></symbol>
+  <symbol id="i-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M7.5 18h9.5a4 4 0 0 0 1.3-7.8 6 6 0 0 0-10.4-2.4M5.1 9.6A4 4 0 0 0 7.5 18M4 4l16 16"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-update" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 3.8 5.4 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.4-3.8-9S9.5 5.4 12 3z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM9 12h6M9 16h4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-parent" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+</svg>
 <div id="setup" class="hidden">
   <div class="card">
     <h1 id="s-title">Connect to a project</h1>
@@ -51,16 +87,16 @@
     <span class="brand-initials hidden" id="brand-initials"></span>
     <div class="brand" id="brand">APSVN</div>
     <select id="p-sel" title="project"></select>
-    <button id="p-add" class="ghost" title="add a project">＋</button>
+    <button id="p-add" class="ghost icon-btn" title="Add a project" aria-label="Add a project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
     <div id="h-behind" class="behind hidden"></div>
     <div id="h-conflict" class="conflict-badge hidden"></div>
     <div class="spacer"></div>
     <div id="h-rev" class="rev"></div>
-    <button id="b-remote" class="ghost" title="check with the server">⟳ Server</button>
+    <button id="b-remote" class="ghost" title="Ask the server what changed — locks, newer files, your tasks"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check server</button>
   </header>
   <aside>
-    <button id="b-update" class="primary big">⬇ Get latest</button>
-    <div class="hint" id="u-hint">pick up your team's newest work</div>
+    <button id="b-update" class="primary big"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Get latest</button>
+    <div class="hint" id="u-hint" role="status">Pick up your team’s newest work</div>
     <nav>
       <button data-tab="files" class="tab on">Changes</button>
       <button data-tab="browse" class="tab">Explorer</button>
@@ -73,18 +109,18 @@
       <!-- Видимими лишаються дві дії, до яких художник ходить сам: тека з
            файлами і рятувальні копії, які йому обіцяє кожен небезпечний
            діалог. Решта — рідкісне й адміністративне — під «Settings». -->
-      <button id="b-open" class="ghost wide">📂 Open folder</button>
-      <button id="b-rescue" class="ghost wide" title="copies made before anything was overwritten">🛟 Safety copies</button>
+      <button id="b-open" class="ghost wide"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open folder</button>
+      <button id="b-rescue" class="ghost wide" title="Copies made before anything was overwritten"><svg class="i" aria-hidden="true"><use href="#i-buoy"/></svg>Safety copies</button>
 
       <div class="menu-wrap">
-        <button id="b-menu" class="ghost wide">⚙ Settings</button>
-        <div id="menu" class="menu hidden">
+        <button id="b-menu" class="ghost wide" aria-haspopup="menu"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings</button>
+        <div id="menu" class="menu hidden" role="menu">
           <div class="menu-head" id="menu-name"></div>
-          <button id="b-local" class="menu-item" title="everything in the project folder that the server does not have">🗂 Files not on the server…</button>
-          <button id="b-fix" class="menu-item" title="if APSVN was closed in the middle of a transfer">🛠 Repair this project</button>
-          <button id="b-server" class="menu-item" title="if the project moved to another server">🔗 Change server address…</button>
-          <button id="b-update-app" class="menu-item">⬆ Check for updates</button>
-          <button id="b-blender" class="menu-item" title="which Blender opens .blend files">🧊 Blender…</button>
+          <button id="b-local" class="menu-item" title="everything in the project folder that the server does not have"><svg class="i" aria-hidden="true"><use href="#i-cloud-off"/></svg>Files not on the server…</button>
+          <button id="b-fix" class="menu-item" title="if APSVN was closed in the middle of a transfer"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg>Repair this project</button>
+          <button id="b-server" class="menu-item" title="if the project moved to another server"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Change server address…</button>
+          <button id="b-update-app" class="menu-item"><svg class="i" aria-hidden="true"><use href="#i-update"/></svg>Check for updates</button>
+          <button id="b-blender" class="menu-item" title="which Blender opens .blend files"><svg class="i" aria-hidden="true"><use href="#i-cube"/></svg>Blender…</button>
           <div class="menu-sep"></div>
           <button id="b-forget" class="menu-item bad">Remove project from list</button>
         </div>
@@ -131,21 +167,22 @@
       <div id="files"></div>
       <div id="empty" class="empty hidden"></div>
       <footer id="commitbar">
-        <input id="c-msg" placeholder="What did you do? (for example: jump animation sh010)">
+        <input id="c-msg" aria-label="What you did"
+               placeholder="What did you do? (for example: jump animation sh010)">
         <label class="keep" title="by default a file is released when you submit, and becomes read-only again">
-          <input type="checkbox" id="c-keep"> keep my locks</label>
+          <input type="checkbox" id="c-keep"> Keep my locks</label>
         <!-- З'являється, лише коли серед вибраного є файл твоєї задачі. -->
         <label class="keep review hidden" id="c-review-l" title="after the submit, the task goes to your supervisor for review">
-          <input type="checkbox" id="c-review"> <span id="c-review-t">send to review</span></label>
-        <button id="b-commit" class="primary">⬆ Submit</button>
+          <input type="checkbox" id="c-review"> <span id="c-review-t">Send to review</span></label>
+        <button id="b-commit" class="primary" title="Submit the ticked files (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Submit</button>
       </footer>
     </section>
 
     <section id="tab-browse" class="hidden">
       <div class="crumbs">
-        <button id="br-back" class="navbtn" title="back (Alt+←)" disabled>◀</button>
-        <button id="br-fwd" class="navbtn" title="forward (Alt+→)" disabled>▶</button>
-        <button id="br-up" class="navbtn" title="one folder up (Backspace)" disabled>▲</button>
+        <button id="br-back" class="navbtn" title="Back (Alt+←)" aria-label="Back" disabled><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+        <button id="br-fwd" class="navbtn" title="Forward (Alt+→)" aria-label="Forward" disabled><svg class="i" aria-hidden="true"><use href="#i-fwd"/></svg></button>
+        <button id="br-up" class="navbtn" title="One folder up (Backspace)" aria-label="One folder up" disabled><svg class="i" aria-hidden="true"><use href="#i-parent"/></svg></button>
         <span id="crumbs"></span>
         <span class="spacer"></span>
         <input id="br-q" class="q" placeholder="search the whole project" spellcheck="false"
@@ -183,7 +220,7 @@
           <div id="ch-bar" class="ch-bar hidden">
             <label class="ch-all-l"><input type="checkbox" id="ch-all"><span>All</span></label>
             <span id="ch-count" class="ch-count-t"></span>
-            <button id="ch-restore" class="mini warn" disabled>↺ Bring back</button>
+            <button id="ch-restore" class="mini warn" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Bring back</button>
           </div>
         </div>
       </div>
@@ -202,7 +239,7 @@
             <input id="tasks-q" class="q" placeholder="search: name, type, folder" spellcheck="false"
                    title="words separated by spaces (Ctrl+F)">
             <span class="spacer"></span>
-            <button id="tasks-web" class="mini" title="every task of yours, in all projects, on the studio website">🌐 All my tasks</button>
+            <button id="tasks-web" class="mini" title="Every task of yours, in all projects, on the studio website"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>All my tasks</button>
             <button id="tasks-board" class="mini" title="the whole project's board on the studio website">Project board</button>
           </div>
           <div id="tasks-warn" class="warn hidden"></div>
@@ -218,7 +255,7 @@
          і «Bring back this version» ніколи не видно одночасно -->
     <section id="filehist" class="hidden">
       <div class="fh-head">
-        <button id="fh-back" class="ghost">← Back to changes</button>
+        <button id="fh-back" class="ghost"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back to changes</button>
         <div id="fh-title" class="fh-title"></div>
       </div>
       <div id="fh-note" class="fh-note hidden"></div>
@@ -228,9 +265,9 @@
     <!-- усе в теці проєкту, чого немає на сервері: нове, мотлох, ігнороване -->
     <section id="localonly" class="hidden">
       <div class="fh-head">
-        <button id="lo-back" class="ghost">← Back to changes</button>
+        <button id="lo-back" class="ghost"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back to changes</button>
         <div id="lo-title" class="fh-title"></div>
-        <button id="lo-again" class="ghost lo-again" title="look through the folder again">⟳</button>
+        <button id="lo-again" class="ghost lo-again icon-btn" title="Look through the folder again" aria-label="Look through the folder again"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
       </div>
       <div id="lo-rows"></div>
     </section>
@@ -241,7 +278,7 @@
      підключення #main прихований, і всередині нього не було б видно
      ані смуги поступу, ані повідомлень — програма виглядала б
      застиглою саме тоді, коли йде найдовше завантаження. -->
-  <div id="modal" class="hidden">
+  <div id="modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="mbox" id="m-box">
       <div class="mtitle" id="m-title"></div>
       <div class="mtext" id="m-text"></div>
@@ -258,12 +295,12 @@
   </div>
   <!-- контекстне меню провідника: поза #main, щоб лягати поверх усього -->
   <div id="ctx" class="menu ctx hidden"></div>
-  <div id="toast" class="hidden"></div>
-  <div id="busy" class="hidden">
+  <div id="toast" class="hidden" role="status" aria-live="polite" title="Click to close"></div>
+  <div id="busy" class="hidden" aria-live="polite">
     <div class="spin"></div>
     <div id="busy-t">Working…</div>
     <div id="bar-wrap" class="bar-wrap hidden"><div id="bar"></div></div>
-    <div id="busy-sub" class="busy-sub">please keep this window open</div>
+    <div id="busy-sub" class="busy-sub">Please keep this window open</div>
   </div>
 <script src="app.js"></script>
 </body></html>

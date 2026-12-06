@@ -42,7 +42,9 @@ function iconEl(cls, name, isDir, fallback) {
     return img;
   }
   const d = document.createElement("div");
-  d.className = cls; d.textContent = fallback;
+  d.className = cls;
+  const g = GLYPH[[...String(fallback)][0]];
+  if (g) d.append(ico(g)); else d.textContent = fallback;
   return d;
 }
 
@@ -98,12 +100,20 @@ const clean = e => String(e && e.message ? e.message : e)
   .replace(/^[\w.]*Error:\s*/, "").trim();
 const pid = () => (st && st.pid) || "";
 
+// Повідомлення не зникає, поки на нього дивляться (курсор над ним), і
+// закривається кліком. Час — від довжини: «Sent… файл знову лише для читання,
+// займи його перед правками» за 9 с прочитати встигав не кожен (HIG,
+// accessibility: менше елементів, що зникають самі).
 function toast(t, ms) {
   if (!t) return;
   const e = $("toast"); e.textContent = t;
   e.classList.remove("hidden"); clearTimeout(e._t);
-  e._t = setTimeout(() => e.classList.add("hidden"), ms || 5000);
+  const life = Math.max(ms || 5000, 3500 + String(t).length * 55);
+  const hide = () => { if (!e.matches(":hover")) e.classList.add("hidden");
+                       else e._t = setTimeout(hide, 1500); };
+  e._t = setTimeout(hide, life);
 }
+$("toast").onclick = () => { clearTimeout($("toast")._t); $("toast").classList.add("hidden"); };
 function busy(on, text) {
   $("busy-t").textContent = text || "Working…";
   $("busy").classList.toggle("hidden", !on);
@@ -267,6 +277,7 @@ function mb(n) {
 
 function startProgress() {
   clearInterval(progTimer);
+  $("busy").classList.remove("measured");
   $("bar-wrap").classList.add("hidden");
   $("bar").classList.remove("indet");
   $("bar").style.width = "0";
@@ -277,6 +288,7 @@ function startProgress() {
     if (!e) return;
     $("bar-wrap").classList.remove("hidden");
     const bar = $("bar");
+    $("busy").classList.toggle("measured", e.pct != null);
     if (e.pct != null) {
       bar.classList.remove("indet");
       bar.style.width = e.pct + "%";
@@ -368,7 +380,7 @@ function subText(e, secs) {
   if (e.kind === "upload" && e.phase === "finalize")
     return [e.sent ? mb(e.sent) + " sent" : "", mmss(Math.round(e.elapsed || 0))]
            .filter(Boolean).join(" · ");
-  return e.file || "please keep this window open";
+  return e.file || "Please keep this window open";
 }
 
 // «4.2 of 6.7 GB» — одиниця один раз, коли однакова; інакше «512.0 MB of 6.7 GB»
@@ -466,14 +478,14 @@ async function _refresh(mine) {
   // згорнути — тож людина могла відвернутись і не дізнатись нічого. Цей
   // рядок висить, доки конфлікт є.
   const nconf = ((s.files || []).filter(f => f.status === "conflicted")).length;
-  $("h-conflict").textContent = nconf
+  labelEl($("h-conflict"), nconf
     ? "⚠ " + nconf + (nconf === 1 ? " file needs your decision"
-                                       : " files need your decision") : "";
+                                       : " files need your decision") : "");
   $("h-conflict").classList.toggle("hidden", !nconf);
   $("b-update").classList.toggle("has-work", !!inc);
   $("u-hint").textContent = inc
-    ? (inc === 1 ? "1 file waiting for you" : inc + " files waiting for you")
-    : "nothing new right now";
+    ? (inc === 1 ? "1 file is waiting for you" : inc + " files are waiting for you")
+    : "Nothing new right now";
   $("c-keep").checked = pref("keep_locks");
   $("h-warn").textContent = s.warn || "";
   $("h-warn").classList.toggle("hidden", !s.warn);
@@ -626,14 +638,57 @@ function showView(v) {
 
 /* --- список файлів ---------------------------------------------------- */
 
+/* Іконки — з набору в index.html (#i-…), а не емодзі: ті система малює по-своєму
+   на кожній платформі, кольорові й іншої ваги, ніж текст поруч. Підписи в коді
+   лишаються з емодзі на початку — так їх видно й читати; перетворює labelEl. */
+const GLYPH = { "⬇": "down", "⬆": "up", "⟳": "refresh", "↻": "refresh", "🔒": "lock",
+  "🔓": "unlock", "📋": "task", "📂": "folder-open", "📁": "folder", "📄": "file",
+  "🌐": "globe", "🗂": "folder-open", "↺": "undo", "↩": "undo", "↶": "undo",
+  "→": "arrow", "▶": "play", "✔": "check", "✓": "check", "✖": "x", "👁": "eye",
+  "🕘": "clock", "📦": "cube", "🔗": "link", "⚠": "alert", "🎬": "file", "🧩": "link" };
+
+function ico(name) {
+  const NS = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS(NS, "use");
+  u.setAttribute("href", "#i-" + name);
+  s.append(u);
+  return s;
+}
+
+function labelEl(el, text) {
+  text = String(text == null ? "" : text);
+  const ch = [...text][0] || "";
+  let name = GLYPH[ch];
+  if (name && /^📋 Copy/.test(text)) name = "copy";   // 📋 — і задача, і «скопіювати»
+  if (!name) { el.textContent = text; return el; }
+  const rest = text.slice(ch.length).replace(/^\uFE0F/, "").trimStart();
+  el.replaceChildren(ico(name), document.createTextNode(rest));
+  return el;
+}
+
 function chip(text, cls) {
   const c = document.createElement("span");
-  c.className = "chip " + (cls || ""); c.textContent = text; return c;
+  c.className = "chip " + (cls || ""); labelEl(c, text); return c;
 }
 function mini(text, cls, onclick) {
   const b = document.createElement("button");
-  b.className = "mini " + (cls || ""); b.textContent = text; b.onclick = onclick;
+  b.className = "mini " + (cls || ""); labelEl(b, text); b.onclick = onclick;
   return b;
+}
+
+// Шлях у рядку: тека сірим і стискається першою, ім'я — головне й ціле.
+// Раніше весь шлях був одним рядком, і у вужчому вікні першим зникало саме ім'я.
+function splitPath(el, path) {
+  const s = String(path).replace(/\/$/, "");
+  const cut = s.lastIndexOf("/");
+  const pd = document.createElement("span"); pd.className = "pd";
+  const pn = document.createElement("span"); pn.className = "pn";
+  pd.textContent = cut >= 0 ? s.slice(0, cut + 1) : "";
+  pn.textContent = cut >= 0 ? s.slice(cut + 1) : s;
+  el.replaceChildren(pd, pn);
+  el.title = el.title || s;
 }
 
 let liveSet = new Set();          // що взагалі можна позначити зараз
@@ -847,8 +902,8 @@ function fileRow(f) {
     }
 
     const p = document.createElement("div");
-    p.className = "p" + (f.dir ? " dirname" : " link");
-    p.textContent = f.path;
+    p.className = "p split" + (f.dir ? " dirname" : " link");
+    splitPath(p, f.path);
     if (f.dir) {
       p.title = "click the triangle to see what is inside";
       p.onclick = () => toggleDir(f.path);
@@ -1013,14 +1068,14 @@ function fileRow(f) {
           lb.classList.add("stale"); lb.textContent = "your lock was removed — get latest";
           lb.onclick = () => getLatest("Getting latest…");
         } else if (f.lock_mine) {
-          lb.classList.add("mine"); lb.textContent = "🔒 mine · release";
+          lb.classList.add("mine"); labelEl(lb, "🔒 Mine · release");
           lb.onclick = () => act("do_unlock", [[f.path]], "Releasing…");
         } else if (f.lock_owner) {
-          lb.classList.add("other"); lb.textContent = "🔒 " + f.lock_owner;
+          lb.classList.add("other"); labelEl(lb, "🔒 " + f.lock_owner);
           lb.disabled = true;
           lb.title = "locked until your colleague submits their work";
         } else {
-          lb.textContent = "🔓 lock";
+          labelEl(lb, "🔓 Lock");
           lb.onclick = () => act("do_lock", [[f.path]], "Locking…");
         }
         row.append(lb);
@@ -1083,7 +1138,7 @@ function childItems(items, dir) {
 
 function syncBar() {
   const n = selected.size, m = liveSet.size;
-  $("b-commit").textContent = n ? "⬆ Submit (" + n + ")" : "⬆ Submit";
+  labelEl($("b-commit"), n ? "⬆ Submit (" + n + ")" : "⬆ Submit");
 
   const bar = $("selbar"), cb = $("sel-all");
   bar.classList.toggle("hidden", !((st && st.files) || []).length);
@@ -1108,8 +1163,8 @@ function syncBar() {
   $("c-review-l").classList.toggle("hidden", !rt.length);
   if (!rt.length) $("c-review").checked = false;
   $("c-review-t").textContent = rt.length === 1
-    ? "send “" + rt[0].name + "” to review"
-    : "send " + rt.length + " tasks to review";
+    ? "Send “" + rt[0].name + "” to review"
+    : "Send " + rt.length + " tasks to review";
 }
 
 $("sel-all").onchange = () => {
@@ -1429,10 +1484,35 @@ function paintDir(d) {
   renderCrumbs(d);
   renderDir(d);
   renderTree();
+  fillTree();
   syncNav();
   if (brPainted !== d.path) $("br-list").scrollTop = 0;   // нова тека — з початку
   brPainted = d.path;
   keepPick();
+}
+
+// Перехід одразу вглиб («Open in the Explorer tab» із задачі, пошук) розкриває
+// в дереві всіх предків, а прочитана лише остання тека — решта висіла на
+// «reading…» назавжди: читати їх ніхто не брався. Дочитуємо у фоні.
+let treeFilling = false;
+async function fillTree() {
+  if (treeFilling) return;
+  treeFilling = true;
+  try {
+    for (const p of [...treeOpen]) {
+      if (treeKids[p]) continue;
+      try {
+        const d = brCache.get(p) || await api().browse(p);
+        brCache.set(d.path, d);
+        treeKids[p] = d.entries.filter(e => e.kind === "dir" && !e.link);
+      } catch (e) {
+        treeOpen.delete(p);           // не вийшло — гілку згортаємо, а не висимо
+      }
+    }
+  } finally {
+    treeFilling = false;
+  }
+  renderTree();
 }
 
 // Вибране могло змінитися (лок узяли, файл зник). Бічну панель
@@ -1509,7 +1589,7 @@ function treeRow(item, depth) {
 
   const ic = document.createElement("span");
   ic.className = "ti";
-  ic.textContent = item ? (item.nested ? "📦" : (open ? "📂" : "📁")) : "🗂";
+  ic.append(ico(item ? (item.nested ? "cube" : (open ? "folder-open" : "folder")) : "folder"));
   const lb = document.createElement("span");
   lb.className = "tl";
   lb.textContent = item ? item.name : ((st && st.name) || "project");
@@ -1710,17 +1790,17 @@ function entryRow(it) {
       lb.classList.add("stale"); lb.textContent = "lock removed";
       lb.onclick = ev => { ev.stopPropagation(); getLatest("Getting latest…"); };
     } else if (it.lock_mine) {
-      lb.classList.add("mine"); lb.textContent = "🔒 mine";
+      lb.classList.add("mine"); labelEl(lb, "🔒 Mine");
       lb.onclick = ev => {
         ev.stopPropagation();
         act("do_unlock", [[it.path]], "Releasing…");
       };
     } else if (it.lock_owner) {
-      lb.classList.add("other"); lb.textContent = "🔒 " + it.lock_owner;
+      lb.classList.add("other"); labelEl(lb, "🔒 " + it.lock_owner);
       lb.disabled = true;
       lb.title = "locked until your colleague submits their work";
     } else if (it.on_disk && !["unversioned", "added"].includes(it.status)) {
-      lb.textContent = "🔓 lock";
+      labelEl(lb, "🔓 Lock");
       lb.onclick = ev => {
         ev.stopPropagation();
         act("do_lock", [[it.path]], "Locking…");
@@ -1985,7 +2065,8 @@ function ctxMenu(x, y, items) {
     }
     const b = document.createElement("button");
     b.className = "menu-item" + (cls ? " " + cls : "");
-    b.textContent = label;
+    b.setAttribute("role", "menuitem");
+    labelEl(b, label);
     b.onclick = ev => { ev.stopPropagation(); ctxClose(); fn(); };
     m.append(b);
   }
@@ -2261,7 +2342,7 @@ function renderFolderSide(it) {
   side.dataset.path = it.path;
   const plain = !it.nested && !it.link;
   const big = document.createElement("div");
-  big.className = "br-bigico"; big.textContent = it.nested ? "📦" : it.link ? "🔗" : "📁";
+  big.className = "br-bigico"; big.append(ico(it.nested ? "cube" : it.link ? "link" : "folder"));
   const nm = document.createElement("div");
   nm.className = "br-name"; nm.textContent = it.name;
   side.append(big, nm);
@@ -2461,7 +2542,7 @@ function renderLinks(side, l) {
         const [word, why] = LINK_WORD[p.state] || [p.state, ""];
         const r = document.createElement("div");
         r.className = "side-l bad-l";
-        r.textContent = "⚠ " + p.name + " — " + word;
+        labelEl(r, "⚠ " + p.name + " — " + word);
         r.title = why + "\n" + p.raw;
         sec.append(r);
       }
@@ -2692,8 +2773,8 @@ let upInfo = null;
 
 function showUpdateState() {
   const has = !!(upInfo && upInfo.newer);
-  $("b-update-app").textContent = has
-    ? "\u2b06 Update to " + upInfo.want : "\u2b06 Check for updates";
+  labelEl($("b-update-app"), has
+    ? "\u2b06 Update to " + upInfo.want : "\u2b06 Check for updates");
   $("b-menu").classList.toggle("has-news", has);
 }
 
@@ -3387,8 +3468,8 @@ function paintLog(rows, found, quiet) {
       // чому коміт знайшовся: самий опис («правки») цього не скаже
       const h = document.createElement("div");
       h.className = "hits";
-      h.textContent = "📄 " + e.hits.join(", ") +
-        (e.nhits > e.hits.length ? " +" + (e.nhits - e.hits.length) + " more" : "");
+      labelEl(h, "📄 " + e.hits.join(", ") +
+        (e.nhits > e.hits.length ? " +" + (e.nhits - e.hits.length) + " more" : ""));
       h.title = e.hits.join("\n");
       d.append(h);
     }
@@ -3559,10 +3640,10 @@ function syncRevBar() {
                         pickable.every(f => revPick.has(f.path));
   $("ch-count").textContent = n
     ? (n === 1 ? "1 file picked" : n + " files picked")
-    : "pick files to bring back";
+    : "Pick files to bring back";
   $("ch-restore").disabled = !n;
-  $("ch-restore").textContent = n > 1
-    ? "↺ Bring back these " + n : "↺ Bring back";
+  labelEl($("ch-restore"), n > 1
+    ? "↺ Bring back these " + n : "↺ Bring back");
 }
 
 $("ch-all").onchange = () => {
@@ -3684,9 +3765,13 @@ function applyLook(l) {
   set("--input", dark ? hexMix(B, "#000000", 0.6) : null);
   set("--hover", dark ? hexMix(T, B, 0.05) : null);
   set("--raise", dark ? hexMix(T, B, 0.09) : null);
-  set("--line", dark ? hexMix(T, B, 0.13) : null);
+  set("--line", dark ? hexMix(T, B, 0.16) : null);
+  set("--field", dark ? hexMix(T, B, 0.28) : null);
   set("--dim", dark ? hexMix(T, B, 0.6) : null);
-  set("--sel", c.accent_dark ? hexMix(c.accent_dark, dark ? B : "#161a22", 0.14) : null);
+  // Виділене — нейтральним світлішим тлом, не кольором студії: жовтий,
+  // підмішаний у темне, давав болотно-оливковий, а колір студії має лишатися
+  // за головними діями. Місце показує смужка акценту зліва.
+  set("--sel", dark ? hexMix(T, B, 0.09) : null);
   const ico = $("brand-ico"), ini = $("brand-initials"), brand = $("brand");
   if (on) {
     brand.textContent = l.name || "APSVN";
@@ -3819,20 +3904,20 @@ function chipOfTask(t, people, next) {
   const c = document.createElement("button");
   if (t.mine && t.waiting) {
     c.className = "chip task st-next";
-    c.textContent = "📋 Next";
+    labelEl(c, "📋 Next");
     c.title = "your " + (t.type || "task") + " step — it starts when " +
       (t.waiting_for || []).join(", ") + " is accepted. Click to open it.";
   } else if (t.mine) {
     // Коротко: у рядку поруч ще статус файлу, кнопки й лок, а ім'я файлу
     // важливіше за все це. Тип і термін — у підказці та на вкладці задач.
     c.className = "chip task st-" + t.status;
-    c.textContent = "📋 " + t.status_name;
+    labelEl(c, "📋 " + t.status_name);
     c.title = "your task: " + (t.type || "task") + " · " + t.status_name +
       (t.due ? " — due " + t.due : "") + ". Click to open it.";
   } else {
     const who = [...(people || new Set(t.assignees))].sort().join(", ") || "nobody yet";
     c.className = "chip task other";
-    c.textContent = "📋 " + who;
+    labelEl(c, "📋 " + who);
     c.title = (t.type || "task") + " · " + t.status_name + " — assigned to " + who +
       ". You can still open the file; whatever you change is recorded in your name." +
       (next ? " Your " + (next.type || "") + " step comes after it." : "");
@@ -3959,7 +4044,7 @@ function renderTaskList() {
     c.className = "tk" + (t.id === taskSel ? " on" : "") + (t.gone ? " gone" : "");
     const th = document.createElement("div");
     th.className = "tk-thumb";
-    th.textContent = t.is_dir ? "📁" : "📋";
+    th.append(ico(t.is_dir ? "folder" : "task"));
     if (!t.is_dir && t.local != null && PREVIEWABLE.test(t.local))
       want.push({ path: t.local, rev: null, th: th });
     const body = document.createElement("div");
@@ -4132,6 +4217,7 @@ function renderTaskSide(d) {
   acts.className = "tk-acts";
   // Кроки — ті, що дозволив сервер САМЕ цій людині (права Kitsu): художнику
   // — у своїй задачі, керівнику — будь-які. Назви — як у Kitsu.
+  const more = [];
   for (const to of d.moves || []) {
     if (to === "wfa") {
       acts.append(mini("✔ Send to review", "go", () => sendToReview(d)));
@@ -4143,10 +4229,26 @@ function renderTaskSide(d) {
                        () => sendBack(d)));
     } else {
       const name = (d.move_names || {})[to] || STATUS_NAME[to] || to;
-      acts.append(mini("→ " + name, "", () => moveTask(d, to)));
+      more.push(mini("→ " + name, "", () => moveTask(d, to)));
     }
   }
-  if (acts.children.length) side.append(acts);
+  // Інші статуси Kitsu (керівникові їх буває з десяток) — за одним розкриттям:
+  // поруч із «Send to review» вони лише розпорошують увагу (HIG, layout:
+  // progressive disclosure). Коли інших дій немає, показуємо їх одразу.
+  if (more.length && acts.children.length) {
+    const box = document.createElement("div");
+    box.className = "tk-acts hidden";
+    box.append(...more);
+    const t = mini("More statuses ▾", "", () => {
+      const open = box.classList.toggle("hidden");
+      t.textContent = open ? "More statuses ▾" : "Fewer statuses ▴";
+    });
+    acts.append(t);
+    side.append(acts, box);
+  } else {
+    acts.append(...more);
+    if (acts.children.length) side.append(acts);
+  }
   // Шот задачі — кроки по черзі: хто до тебе, хто після. Місце тримаємо
   // одразу, щоб панель не стрибала, коли відповідь доїде.
   if (d.entity != null) {
@@ -4401,6 +4503,14 @@ function loop() {
     loop();
   }, 10000);                          // локи чужих людей мають з’являтись швидко
 }
+
+// Ctrl+Enter (⌘+Enter на маку) у полі опису — те саме, що «Submit».
+$("c-msg").addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+    ev.preventDefault();
+    if (!$("b-commit").disabled) $("b-commit").click();
+  }
+});
 
 window.addEventListener("pywebviewready", () => {
   refresh();

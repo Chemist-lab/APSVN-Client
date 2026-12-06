@@ -376,7 +376,8 @@ button.ghost:hover{color:var(--tx)}
 .mbtns{display:flex;gap:9px;margin-top:20px;justify-content:flex-end;
  flex-wrap:wrap}
 .mbtns button{white-space:nowrap}
-button.primary.bad{background:var(--bad-fill)}
+/* білий завжди: чорний текст студії на темнішому червоному давав ~3.9:1 */
+button.primary.bad{background:var(--bad-fill);color:#fff}
 
 /* --- «лишити мої локи» у рядку здачі --- */
 .keep{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);
@@ -704,7 +705,9 @@ button,.tab,.menu-item,.mini,.lockbtn,.navbtn,button.chip,.twisty,.tn,.tn .tw,.g
 input[type=checkbox]{cursor:default}
 input[type=checkbox]:disabled{opacity:.35}
 
-/* --- менше прозорості: тло під вікнами суцільне --- */
+/* --- менше прозорості (у Windows — «Ефекти прозорості» вимкнено): без
+   розмиття, лише щільніше затемнення. Суцільне тло ховало б вікно повністю,
+   і незрозуміло ставало б, над чим відкрито питання. */
 @media (prefers-reduced-transparency:reduce){
- #busy,#modal{backdrop-filter:none;background:var(--bg)}
+ #busy,#modal{backdrop-filter:none;background:color-mix(in srgb,var(--bg) 82%,transparent)}
 }
